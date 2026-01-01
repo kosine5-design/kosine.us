@@ -1,0 +1,43 @@
+name: Deploy to SiteGround
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy to kosine.us
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup SSH Key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SITEGROUND_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p 18765 gtxm1053.siteground.biz >> ~/.ssh/known_hosts
+
+      - name: Deploy to SiteGround
+        run: |
+          rsync -avz --delete \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude '.gitignore' \
+            --exclude '.DS_Store' \
+            --exclude 'node_modules' \
+            --exclude '.env' \
+            -e "ssh -p 18765 -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no" \
+            ./ \
+            u2698-pixt8vmuuemk@gtxm1053.siteground.biz:/home/customer/www/kosine.us/public_html/
+
+      - name: Deployment Complete
+        run: |
+          echo "╔══════════════════════════════════════════════════════════════╗"
+          echo "║  NEXUS DEPLOYMENT COMPLETE                                   ║"
+          echo "║  Site: https://kosine.us                                     ║"
+          echo "╚══════════════════════════════════════════════════════════════╝"
